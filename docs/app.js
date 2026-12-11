@@ -208,7 +208,7 @@ function card(o, i){
   if (o.change && o.change.type === 'new') badges.push('<span class="badge">Neu</span>');
   if (o.stops_out === 0) badges.push('<span class="badge down">Nonstop hin</span>');
   badges.push(`<span class="badge">${esc(KIND[o.kind] || o.kind)}</span>`);
-  badges.push(`<span class="badge">${o.source === 'serpapi' ? 'Live geprüft' : 'Cache-Preis'}</span>`);
+  badges.push(`<span class="badge">${o.source === 'serpapi' ? 'Live geprüft' + (o.seen_at ? ' am ' + new Date(o.seen_at + 'T12:00:00').toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'}) : '') : 'Cache-Preis'}</span>`);
   if (o.origin_ring === 'extended') badges.push('<span class="badge warn">Ferner Flughafen</span>');
   const stops = v => v == null ? 'k. A.' : v === 0 ? 'Nonstop' : v + (v === 1 ? ' Stopp' : ' Stopps');
   const total = (o.duration_out_min || 0) + (o.duration_back_min || 0);

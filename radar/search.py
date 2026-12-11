@@ -38,6 +38,7 @@ class Planner:
         self.ret_months = months_between(p_from + timedelta(days=settings["stay_min"]),
                                          p_to + timedelta(days=settings["stay_max"]))
         self.log: list[str] = []
+        self.serp_jobs_done: set = set()
 
     # ------------------------------------------------------------------
     def run(self, serp_budget: int) -> list[Offer]:
@@ -226,6 +227,7 @@ class Planner:
             dests = [c for c in COUNTRY_GROUPS[country] if c in self.dests]
             found = self.serp.search(origins, dests, out_d, ret_d, self.s)
             probed["|".join((out_d, ret_d, country))] = today
+            self.serp_jobs_done.add((out_d, ret_d, country))
             res += found
         # alte Einträge aufräumen
         for k in list(probed):

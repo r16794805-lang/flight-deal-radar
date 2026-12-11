@@ -76,7 +76,7 @@ class Travelpayouts:
                     continue
                 if r.status_code in (401, 403):
                     self.auth_failed = True
-                    self.report.fail(f"HTTP {r.status_code}: Token wird abgelehnt")
+                    self.report.fail(f"HTTP {r.status_code}: Token wird abgelehnt – Antwort: {r.text[:160]}")
                     self.report.message = ("Travelpayouts lehnt den Token ab (HTTP %d). Bitte TRAVELPAYOUTS_TOKEN prüfen "
                                            "(Profil → API token) und bei Travelpayouts das Aviasales-Programm verbinden." % r.status_code)
                     return []

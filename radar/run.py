@@ -174,8 +174,36 @@ def main() -> int:
 
     history = state.setdefault("history", {})
     run_date = now.date().isoformat()
+    for d in offers:
+        d["seen_at"] = run_date
+
+    # Live-Treffer früherer Läufe behalten (SerpApi tastet den Monat rotierend ab):
+    # bis 7 Tage alt, solange dasselbe Datum/Land in diesem Lauf nicht neu abgefragt wurde.
+    from .config import DESTINATIONS
+    fresh_keys = {d["key"] for d in offers}
+    carried = []
+    for d in state.get("offers", []):
+        if d.get("source") != "serpapi" or d["key"] in fresh_keys:
+            continue
+        seen = d.get("seen_at") or run_date
+        if (now.date() - datetime.fromisoformat(seen).date()).days > 7:
+            continue
+        job = (d["depart_date"], d["return_date"], DESTINATIONS.get(d["destination"], ("", ""))[1])
+        if job in planner.serp_jobs_done:
+            continue
+        if settings["max_budget_pp"] and d["price_pp"] > float(settings["max_budget_pp"]):
+            continue
+        if d["destination"] not in settings["destinations"]:
+            continue
+        d["carried"] = True
+        carried.append(d)
+    offers = sorted(offers + carried, key=lambda x: x["price_pp"])
     analysis.score_offers(offers, history)
-    analysis.update_history(history, offers, run_date)
+    analysis.update_history(history, [d for d in offers if not d.get("carried")], run_date)
+    for d in offers:
+        if d.get("carried") and d["key"] in history:
+            h = history[d["key"]]
+            d["hist"] = {k: h[k] for k in ("first_price", "first_seen", "min_price", "min_date", "last_change")}
 
     any_ok = any(r.status in ("ok", "partial") for r in (tp.report, serp.report))
     if any_ok and offers:
