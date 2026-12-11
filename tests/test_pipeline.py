@@ -12,7 +12,7 @@ class Resp:
 
 class FakeHTTP:
     def __init__(self): self.rng = random.Random(1); self.calls = 0
-    def get(self, url, params=None, timeout=None):
+    def get(self, url, params=None, timeout=None, headers=None):
         self.calls += 1
         p = params
         if "travelpayouts" in url:

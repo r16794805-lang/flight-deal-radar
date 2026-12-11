@@ -210,7 +210,13 @@ def main() -> int:
     last_auto = datetime.fromisoformat(state["last_auto_at"]) if state.get("last_auto_at") else now
     next_auto = next_cron_after(max(now, last_auto + timedelta(hours=float(settings["frequency_hours"])) - timedelta(minutes=45)))
 
-    status = "ok" if any_ok and not fatal else ("error" if not any_ok else "partial")
+    enabled = [r for r in (tp.report, serp.report) if r.status not in ("skipped", "not_queried")]
+    if not any_ok:
+        status = "error"
+    elif fatal or any(r.status != "ok" for r in enabled):
+        status = "partial"
+    else:
+        status = "ok"
     if not tp.enabled and not serp.enabled:
         status = "no_sources"
     run = {

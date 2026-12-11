@@ -29,8 +29,8 @@ jobs:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    environment:
-      name: github-pages
+    outputs:
+      changed: ${{ steps.changed.outputs.data }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -62,21 +62,21 @@ jobs:
           git pull --rebase -X theirs origin main || true
           git push
           echo "data=1" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-pages-artifact@v3
-        if: always() && steps.changed.outputs.data == '1'
-        with:
-          path: docs
-      - uses: actions/deploy-pages@v4
-        if: always() && steps.changed.outputs.data == '1'
 
   deploy-site:
-    if: github.event_name == 'push'
+    needs: search
+    if: always() && (github.event_name == 'push' || needs.search.outputs.changed == '1')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/upload-pages-artifact@v3
+        with:
+          ref: main
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: docs
-      - uses: actions/deploy-pages@v4
+      - id: deployment
+        uses: actions/deploy-pages@v4

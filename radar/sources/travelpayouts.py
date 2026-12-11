@@ -53,6 +53,7 @@ class Travelpayouts:
         self.http = session or requests.Session()
         self.pause = pause
         self.report = SourceReport(self.name, self.label)
+        self.auth_failed = False
         if not token:
             self.report.status = "skipped"
             self.report.message = "Kein TRAVELPAYOUTS_TOKEN hinterlegt – Quelle nicht abgefragt."
@@ -62,15 +63,23 @@ class Travelpayouts:
         return bool(self.token)
 
     def _get(self, params: dict) -> list[dict]:
+        if self.auth_failed:
+            return []
         p = {"currency": "eur", "market": "de", "sorting": "price", "limit": 1000, "token": self.token}
         p.update(params)
         self.report.requests += 1
         for attempt in range(3):
             try:
-                r = self.http.get(API, params=p, timeout=30)
+                r = self.http.get(API, params=p, timeout=30, headers={"X-Access-Token": self.token})
                 if r.status_code == 429:
                     time.sleep(5 * (attempt + 1))
                     continue
+                if r.status_code in (401, 403):
+                    self.auth_failed = True
+                    self.report.fail(f"HTTP {r.status_code}: Token wird abgelehnt")
+                    self.report.message = ("Travelpayouts lehnt den Token ab (HTTP %d). Bitte TRAVELPAYOUTS_TOKEN prüfen "
+                                           "(Profil → API token) und bei Travelpayouts das Aviasales-Programm verbinden." % r.status_code)
+                    return []
                 if r.status_code != 200:
                     self.report.fail(f"HTTP {r.status_code} {p.get('origin')}->{p.get('destination')}: {r.text[:120]}")
                     return []
