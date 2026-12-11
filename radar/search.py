@@ -187,7 +187,11 @@ class Planner:
                 for g in groups:
                     slots.append((d.isoformat(), (d + timedelta(days=st)).isoformat(), g))
             d += timedelta(days=3)
-        return slots
+        # gleichmäßig verteilen: jeder Lauf deckt andere Daten, Dauern und Länder ab
+        import math
+        n = len(slots)
+        stride = next((k for k in range(max(2, n // 7), n) if math.gcd(k, n) == 1), 1) if n > 2 else 1
+        return [slots[(i * stride) % n] for i in range(n)]
 
     def _serp_probes(self, offers: list[Offer], budget: int) -> list[Offer]:
         origins = self.near[:7]
