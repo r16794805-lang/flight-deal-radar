@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Flight Deal Radar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230b1016' stroke='%235ce1b5' stroke-width='2'/%3E%3Cpath d='M16 16 L27 9' stroke='%235ce1b5' stroke-width='2'/%3E%3Ccircle cx='22' cy='12' r='2.5' fill='%23ff7a59'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<!-- Anmeldung -->
+<section id="login" class="login" hidden>
+  <form id="loginForm" class="login-card" autocomplete="on">
+    <svg class="radar-mark" viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="54" class="r1"/><circle cx="60" cy="60" r="36" class="r2"/><circle cx="60" cy="60" r="18" class="r2"/>
+      <path d="M60 60 L108 34" class="sweep"/><circle cx="92" cy="43" r="5" class="blip"/>
+    </svg>
+    <h1>Flight Deal Radar</h1>
+    <p class="muted">Privates Schnäppchen-Radar Südostasien. Bitte Passwort eingeben.</p>
+    <input type="text" name="username" value="radar" autocomplete="username" hidden>
+    <label class="field"><span>Passwort</span>
+      <input id="pw" type="password" autocomplete="current-password" required></label>
+    <label class="check"><input id="remember" type="checkbox" checked> Auf diesem Gerät angemeldet bleiben</label>
+    <button class="btn primary" id="loginBtn" type="submit">Entsperren</button>
+    <p id="loginMsg" class="msg" role="alert"></p>
+  </form>
+</section>
+
+<!-- App -->
+<div id="app" hidden>
+  <header class="top">
+    <div class="brand">
+      <svg class="radar-mini" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/><path d="M16 16 L27 9"/><circle cx="22" cy="12" r="2.5"/></svg>
+      <span>Flight Deal Radar</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn primary" id="refreshBtn" type="button">Jetzt suchen</button>
+      <button class="btn ghost" id="logoutBtn" type="button" title="Abmelden">Abmelden</button>
+    </div>
+  </header>
+
+  <section class="statusbar" aria-label="Status">
+    <div><span class="k">Letzte erfolgreiche Suche</span><b id="stLast">–</b></div>
+    <div><span class="k">Nächste automatische Suche</span><b id="stNext">–</b></div>
+    <div><span class="k">Gefundene Angebote</span><b id="stCount">–</b></div>
+    <div><span class="k">Suchstatus</span><b id="stState"><i class="dot"></i><span>–</span></b></div>
+  </section>
+  <p id="banner" class="banner" hidden></p>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="deals" aria-selected="true">Angebote</button>
+    <button role="tab" data-tab="insights">Einblicke</button>
+    <button role="tab" data-tab="history">Preisverlauf</button>
+    <button role="tab" data-tab="sources">Quellen</button>
+    <button role="tab" data-tab="settings">Einstellungen</button>
+  </nav>
+
+  <main>
+    <section id="tab-deals" class="tab">
+      <div id="hero" class="hero"></div>
+      <div class="filters">
+        <div class="chips" id="kindChips">
+          <button data-kind="all" class="on">Alle</button>
+          <button data-kind="direct">Nonstop</button>
+          <button data-kind="roundtrip">Hin &amp; Rück</button>
+          <button data-kind="openjaw">Open Jaw / Einzelflüge</button>
+          <button data-kind="separate">Getrennte Tickets</button>
+        </div>
+        <select id="destFilter" aria-label="Ziel"><option value="">Alle Ziele</option></select>
+        <select id="sortSel" aria-label="Sortierung">
+          <option value="price">Günstigster Preis</option>
+          <option value="score">Höchster Deal-Score</option>
+          <option value="date">Abflugdatum</option>
+        </select>
+      </div>
+      <div id="cards" class="cards"></div>
+      <button id="moreBtn" class="btn ghost more" type="button" hidden>Weitere Angebote anzeigen</button>
+    </section>
+
+    <section id="tab-insights" class="tab" hidden>
+      <div class="grid2">
+        <article class="panel"><h2>Abflughäfen im Vergleich</h2><p class="muted small">Günstigster Preis p.P. je Flughafen, Anfahrt von zu Hause (Straße, geschätzt).</p><div id="insOrigins"></div></article>
+        <article class="panel"><h2>Ziele im Vergleich</h2><p class="muted small">Alternative Destination Finder: günstigster Preis je Ziel.</p><div id="insDest"></div></article>
+        <article class="panel wide"><h2>Günstigster Abflugtag</h2><p class="muted small">Bester Preis p.P. je Abflugdatum im Zeitraum. Grau = keine Daten.</p><div id="insDays" class="days"></div></article>
+        <article class="panel"><h2>Wochentage</h2><div id="insWd"></div></article>
+        <article class="panel"><h2>Aufenthaltsdauer</h2><div id="insStay"></div></article>
+      </div>
+    </section>
+
+    <section id="tab-history" class="tab" hidden>
+      <article class="panel">
+        <div class="panel-head"><h2>Bester Preis pro Tag</h2>
+          <select id="histDest" aria-label="Ziel für Verlauf"><option value="">Alle Ziele</option></select></div>
+        <div class="fig" id="histFig"><svg></svg></div>
+        <p class="muted small" id="histNote"></p>
+      </article>
+      <article class="panel" id="offerHist" hidden>
+        <h2 id="offerHistTitle">Verlauf eines Angebots</h2>
+        <div class="kv" id="offerHistKv"></div>
+        <div class="fig small-fig" id="offerHistFig"><svg></svg></div>
+      </article>
+    </section>
+
+    <section id="tab-sources" class="tab" hidden>
+      <article class="panel"><h2>Abgefragte und nicht abgefragte Quellen</h2>
+        <div class="scroll"><table class="tbl" id="srcTable"></table></div>
+        <p class="muted small" id="serpUsage"></p></article>
+      <article class="panel"><h2>Letzte Suchläufe</h2><div id="runs"></div></article>
+      <article class="panel"><h2>Manuell gegenprüfen</h2>
+        <p class="muted small">Für Seiten ohne API: Jede Angebotskarte hat fertige Suchlinks. Für ITA Matrix bitte die Daten von Hand eingeben.</p>
+        <p><a class="btn ghost" href="https://matrix.itasoftware.com/" target="_blank" rel="noopener">ITA Matrix öffnen</a>
+           <a class="btn ghost" href="https://www.secretflying.com/de/" target="_blank" rel="noopener">Secret Flying (Error Fares)</a>
+           <a class="btn ghost" href="https://www.urlaubspiraten.de/flug" target="_blank" rel="noopener">Urlaubspiraten Flugdeals</a></p>
+      </article>
+    </section>
+
+    <section id="tab-settings" class="tab" hidden>
+      <form id="setForm" class="panel settings">
+        <h2>Suchprofil</h2>
+        <div class="fgrid">
+          <label class="field"><span>Zeitraum von</span><input type="date" name="period_from" required></label>
+          <label class="field"><span>Zeitraum bis</span><input type="date" name="period_to" required></label>
+          <label class="field"><span>Aufenthalt min. (Tage)</span><input type="number" name="stay_min" min="1" max="90" required></label>
+          <label class="field"><span>Aufenthalt max. (Tage)</span><input type="number" name="stay_max" min="1" max="120" required></label>
+          <label class="field"><span>Personen</span><input type="number" name="adults" min="1" max="9" required></label>
+          <label class="field"><span>Max. Budget p.P. (€, 0 = egal)</span><input type="number" name="max_budget_pp" min="0" step="10"></label>
+          <label class="field"><span>Gepäck</span><select name="baggage"><option value="personal">Nur kleines Handgepäck</option><option value="cabin">Handgepäck-Trolley</option></select></label>
+          <label class="field"><span>Max. Zwischenstopps je Richtung</span><select name="max_stops"><option value="0">Nur Nonstop</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+        </div>
+        <h2>Abflug</h2>
+        <div class="fgrid">
+          <label class="field"><span>Wohnort (Name)</span><input name="home_name"></label>
+          <label class="field"><span>Breitengrad</span><input name="home_lat" type="number" step="0.001"></label>
+          <label class="field"><span>Längengrad</span><input name="home_lon" type="number" step="0.001"></label>
+          <label class="field"><span>Max. Entfernung Flughafen (km)</span><input type="number" name="max_distance_km" min="50" step="10"></label>
+          <label class="field"><span>Erweiterter Radius (km)</span><input type="number" name="extended_distance_km" min="50" step="10"></label>
+          <label class="field"><span>Ersparnis nötig für fernen Flughafen (€ p.P.)</span><input type="number" name="extended_min_saving_eur" min="0" step="10"></label>
+        </div>
+        <p class="muted small" id="airportPreview"></p>
+        <h2>Reiseziele</h2>
+        <div class="chips wrap" id="destChips"></div>
+        <h2>Suche &amp; Benachrichtigung</h2>
+        <div class="fgrid">
+          <label class="field"><span>Automatische Suche</span><select name="frequency_hours"><option value="24">1× täglich</option><option value="12">2× täglich</option><option value="6">alle 6 Stunden</option><option value="48">alle 2 Tage</option></select></label>
+          <label class="field"><span>Google-Flights-Abfragen pro Lauf</span><input type="number" name="serpapi_per_run" min="0" max="50"></label>
+          <label class="field"><span>Google-Flights-Budget pro Monat</span><input type="number" name="serpapi_monthly_budget" min="0" max="250"></label>
+          <label class="field"><span>Alarm ab Deal-Score</span><input type="number" name="alert_score" min="0" max="101"></label>
+          <label class="field"><span>Alarm unter Preis p.P. (€, 0 = aus)</span><input type="number" name="alert_price_pp" min="0" step="10"></label>
+          <label class="field"><span>Min. Umsteigezeit getrennte Tickets (Min.)</span><input type="number" name="min_connection_minutes" min="60" step="15"></label>
+        </div>
+        <label class="check"><input type="checkbox" name="open_jaw"> Open Jaw und Einzelflüge prüfen</label>
+        <label class="check"><input type="checkbox" name="separate_tickets"> Getrennte Tickets über Drehkreuze prüfen</label>
+        <div class="row"><button class="btn primary" type="submit" id="saveBtn">Einstellungen speichern</button><span id="setMsg" class="msg"></span></div>
+        <p class="muted small">Gespeicherte Einstellungen gelten ab dem nächsten Suchlauf.</p>
+      </form>
+
+      <form id="accessForm" class="panel settings">
+        <h2>Zugang für „Jetzt suchen“ und Speichern</h2>
+        <p class="muted small" id="accessState"></p>
+        <label class="field"><span>GitHub-Zugriffstoken (Fine-grained, nur dieses Repository)</span>
+          <input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+        <div class="row"><button class="btn ghost" type="submit">Token prüfen und verschlüsselt speichern</button><span id="accessMsg" class="msg"></span></div>
+      </form>
+    </section>
+  </main>
+  <footer class="foot muted small">Preise stammen nur aus den unter „Quellen“ genannten Schnittstellen. Vor dem Buchen immer beim Anbieter bestätigen.</footer>
+</div>
+
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
